@@ -1,0 +1,465 @@
+{
+  "acute": {
+    "book_in_advance": false,
+    "injury_within_days": 7,
+    "new_patient_locations": [
+      "North",
+      "South"
+    ],
+    "release_time": "07:30",
+    "requires_functional_problem": true,
+    "slots_per_app_per_working_day": 2,
+    "functional_problems": [
+      "cannot_bear_weight",
+      "cannot_use_arm",
+      "deformity",
+      "major_swelling",
+      "numbness",
+      "tingling"
+    ],
+    "exclude_pain_over_weeks": 6,
+    "ask_injury_source_first": [
+      "work",
+      "personal_injury",
+      "car_accident"
+    ]
+  },
+  "age": {
+    "guardian_required_for_minors": true,
+    "min_age": 12,
+    "minor_max_age": 17,
+    "minor_provider": "Dr. Ram",
+    "under_12_decision": "refer_children_hospital",
+    "under_12_do_not_book": true,
+    "under_12_referral_is_nearest_childrens_hospital": true,
+    "under_12_referral_target": "Main Road Children's Hospital"
+  },
+  "arrival_minutes": {
+    "established": 15,
+    "imaging_at_clinic": 30,
+    "new": 20,
+    "south_all": 20
+  },
+  "cases": {
+    "guardian_delegate": {
+      "queue": "front_desk"
+    },
+    "billing_amount": {
+      "queue": "billing"
+    },
+    "records_referral_forms": {
+      "business_days": 5,
+      "queue": "referrals",
+      "urgent_if_caller_states_deadline": true
+    },
+    "refill": {
+      "queue": "provider_staff",
+      "urgent_if_days_left_lt": 3
+    },
+    "surgery_time": {
+      "queue": "procedure_scheduling"
+    },
+    "vendor": {
+      "queue": "administration"
+    },
+    "imaging_result": {
+      "queue": "provider_staff"
+    }
+  },
+  "emergency_flags": [
+    "chest_pain",
+    "shortness_of_breath",
+    "uncontrolled_bleeding",
+    "open_fracture",
+    "cold_blue_limb",
+    "loss_of_sensation",
+    "fever_over_101_with_incision",
+    "hot_swollen_calf_post_op"
+  ],
+  "hours": {
+    "fri": "08:00-16:00",
+    "mon_thu": "08:00-17:00",
+    "weekend": "closed"
+  },
+  "imaging": {
+    "bring_within_months": 12,
+    "outside_request_min_business_days_before": 5,
+    "xray_locations": [
+      "North",
+      "South"
+    ],
+    "needs_films_west_only": "front_desk"
+  },
+  "live_transfers": {
+    "denial_or_prior_auth": "authorization_specialist",
+    "personal_injury": "personal_injury_intake",
+    "pharmacy_or_other_office": "front_desk",
+    "post_op_concern": "nurse_triage",
+    "work_injury": "workers_comp_coordinator"
+  },
+  "locations": {
+    "North": {
+      "arrival_minutes": null,
+      "xray": true
+    },
+    "South": {
+      "arrival_minutes": 20,
+      "holiday_skeleton_crew": true,
+      "xray": true
+    },
+    "West": {
+      "arrival_minutes": null,
+      "xray": false
+    }
+  },
+  "never_disclose": [
+    "imaging_results",
+    "surgery_time",
+    "surgery_facility",
+    "patient_balance"
+  ],
+  "patient_classification": {
+    "new_if_not_seen_years": 3,
+    "visit_minutes": {
+      "evaluation": 20,
+      "follow_up": 15,
+      "new": 30
+    }
+  },
+  "post_op": {
+    "book_routine": false,
+    "reassure": false,
+    "route": "transfer:nurse_triage",
+    "window_days": 90,
+    "any_hour": true,
+    "any_facility": true,
+    "any_concern": true
+  },
+  "priority_ladder": [
+    "clinical_fit",
+    "continuity",
+    "acute_speed",
+    "last_location",
+    "soonest",
+    "time_of_day"
+  ],
+  "providers": {
+    "Dr. Ana": {
+      "scope": [
+        "shoulder",
+        "shoulder_replacement"
+      ]
+    },
+    "Dr. Ben": {
+      "scope": [
+        "elbow",
+        "forearm",
+        "wrist",
+        "hand",
+        "finger"
+      ],
+      "excludes": [
+        "wrist_fracture"
+      ]
+    },
+    "Dr. Kim": {
+      "scope": [
+        "hip",
+        "hip_replacement",
+        "knee_replacement",
+        "existing_kim_knee"
+      ]
+    },
+    "Dr. Mia": {
+      "requires_imaging_months": 6,
+      "scope": [
+        "spine",
+        "neck",
+        "back"
+      ]
+    },
+    "Dr. Ram": {
+      "blocked_weekdays": [
+        "Friday"
+      ],
+      "minors_only_provider": true,
+      "scope": [
+        "sports",
+        "sports_knee",
+        "fracture",
+        "wrist_fracture",
+        "acute_foot",
+        "acute_ankle",
+        "minor"
+      ],
+      "excludes": [
+        "hand_fracture",
+        "finger_fracture"
+      ]
+    },
+    "Dr. Sam": {
+      "excludes": [
+        "knee_replacement",
+        "new_hip"
+      ],
+      "scope": [
+        "knee"
+      ]
+    }
+  },
+  "reference_date": "2026-12-23",
+  "seed": 42,
+  "telemedicine": {
+    "create_case_if_patient_asks": true,
+    "follow_up_only": true,
+    "offer_first": false
+  },
+  "unknown_rule": {
+    "action": "flag_unknown_and_create_case",
+    "invent": false,
+    "queue": "front_desk",
+    "urgency": "routine"
+  },
+  "care_teams": {
+    "prov_ram": [
+      "app_dan",
+      "app_sue"
+    ],
+    "prov_sam": [
+      "app_roy",
+      "app_ann"
+    ],
+    "prov_kim": [
+      "app_bob",
+      "app_may"
+    ],
+    "prov_ana": [
+      "app_max",
+      "app_nia"
+    ],
+    "prov_ben": [
+      "app_gus",
+      "app_lou"
+    ],
+    "prov_mia": [
+      "app_kit",
+      "app_joy"
+    ]
+  },
+  "provider_locations": {
+    "prov_ram": [
+      "loc_north",
+      "loc_south"
+    ],
+    "prov_sam": [
+      "loc_north",
+      "loc_south"
+    ],
+    "prov_kim": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ],
+    "prov_ana": [
+      "loc_north",
+      "loc_south"
+    ],
+    "prov_ben": [
+      "loc_north",
+      "loc_south"
+    ],
+    "prov_mia": [
+      "loc_north",
+      "loc_south"
+    ],
+    "app_dan": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ],
+    "app_sue": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ],
+    "app_roy": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ],
+    "app_ann": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ],
+    "app_bob": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ],
+    "app_may": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ],
+    "app_max": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ],
+    "app_nia": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ],
+    "app_gus": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ],
+    "app_lou": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ],
+    "app_kit": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ],
+    "app_joy": [
+      "loc_north",
+      "loc_south",
+      "loc_west"
+    ]
+  },
+  "timezone": "America/New_York",
+  "demo_time": "2026-12-23T15:00:00-05:00",
+  "closed_dates": {
+    "loc_north": [
+      "2026-12-25",
+      "2026-12-26",
+      "2026-12-27",
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01"
+    ],
+    "loc_south": [
+      "2026-12-25",
+      "2027-01-01"
+    ],
+    "loc_west": [
+      "2026-12-25",
+      "2026-12-26",
+      "2026-12-27",
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01"
+    ]
+  },
+  "skeleton_crew": {
+    "location_id": "loc_south",
+    "start": "2026-12-28",
+    "end": "2026-12-31",
+    "providers": [
+      "prov_ram",
+      "prov_ben",
+      "app_dan",
+      "app_sue",
+      "app_gus",
+      "app_lou"
+    ]
+  },
+  "after_hours": {
+    "routine_case_next_business_day": [
+      "workers_comp_coordinator",
+      "personal_injury_intake",
+      "authorization_specialist",
+      "front_desk"
+    ],
+    "same_queue": true,
+    "live": [
+      "nurse_triage"
+    ]
+  },
+  "symptoms": {
+    "priority": [
+      "emergency",
+      "post_op",
+      "new_injury",
+      "unknown_post_op_ask_first",
+      "ask_worsening_or_cannot_wait"
+    ],
+    "applies": "Caller reports symptoms with no emergency sign, no known surgery in the last 90 days and no new injury. Includes older surgery at another clinic.",
+    "stable_or_mild_or_long_standing": "offer next regular visit with scope-matched surgeon and mention any booking for this problem",
+    "worsening_or_cannot_wait": {
+      "decision": "case",
+      "urgency": "urgent",
+      "queue_id": "provider_staff",
+      "any_hour": true,
+      "offer_regular": false,
+      "unknown_provider_id": null
+    },
+    "questions": [
+      "Have you had surgery in the last 90 days, including elsewhere?",
+      "Is this getting worse or unable to wait?"
+    ],
+    "new_injury": "ask injury source and apply acute criteria",
+    "unknown_post_op": "ask before worsening question"
+  },
+  "emergency_priority": "first, including cold OR blue limb",
+  "reschedule": {
+    "same_provider": true
+  },
+  "wrong_surgeon": [
+    "explain",
+    "offer_front_desk"
+  ],
+  "unresolved_scopes": [
+    "elbow_fracture",
+    "forearm_fracture",
+    "shoulder_fracture",
+    "long_term_foot",
+    "long_term_ankle"
+  ],
+  "minor_app_acute": [
+    "flag_unknown",
+    "offer_dr_ram"
+  ],
+  "open_questions": {
+    "new_hip_under_60": {
+      "current": "prov_kim",
+      "alternative": "prov_ram"
+    },
+    "unresolved_scopes": "flag_unknown",
+    "minor_app_acute": [
+      "flag_unknown",
+      "offer_dr_ram"
+    ],
+    "foot_ankle_cutoff": {
+      "injury_within_weeks": 6,
+      "provider_id": "prov_ram",
+      "otherwise": "flag_unknown"
+    }
+  },
+  "emergency": {
+    "action": "emergency_services",
+    "also_transfer_if_within_post_op_window": "nurse_triage"
+  },
+  "insurance": {
+    "public_out_of_network": "decline_insurance",
+    "other_out_of_network": "flag_unknown",
+    "unlisted_plan": "flag_unknown",
+    "inactive_or_pending_eligibility": "flag_unknown"
+  },
+  "arrival_precedence": [
+    "imaging_at_clinic",
+    "south_all",
+    "new",
+    "established"
+  ]
+}
