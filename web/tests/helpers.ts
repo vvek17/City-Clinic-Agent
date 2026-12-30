@@ -4,7 +4,7 @@ export async function start(page: Page) {
   // Each test starts from the original made-up data.
   await page.request.post("/api/demo/reset");
   await page.goto("/");
-  await expect(page.getByRole("log", { name: "Conversation" })).toContainText("What can I help you with today?");
+  await expect(page.getByRole("log", { name: "Conversation" })).toContainText("How can I help you today?");
 }
 
 export async function trySample(page: Page, text: string) {

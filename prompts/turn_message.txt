@@ -1,0 +1,15 @@
+<session_context>
+{
+  "clinic_now": {{CLINIC_NOW_JSON}},
+  "known_people": {{KNOWN_PEOPLE_JSON}},
+  "known_facts": {{KNOWN_FACTS_JSON}},
+  "last_mentioned_refs": {{LAST_REFS_JSON}},
+  "pending_question": {{PENDING_QUESTION_JSON_OR_NULL}},
+  "pending_proposal": {{PENDING_PROPOSAL_JSON_OR_NULL}},
+  "options_shown": {{OPTIONS_JSON}}
+}
+</session_context>
+
+<caller_message>
+{{CALLER_TEXT_JSON_STRING}}
+</caller_message>

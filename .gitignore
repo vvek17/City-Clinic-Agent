@@ -1,0 +1,38 @@
+# Private settings and local name list
+.banned_names.local
+.env
+.env.*
+!.env.example
+
+# Python environment and test output
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local backups, exports and review notes
+*.zip
+*.log
+*.dump
+/Claude-Phase-4.md
+/Claude-review.md
+/Database-samples.json
+/testing rules.xlsx
+
+# macOS files and local media
+.DS_Store
+*.m4a
+*.mp3
+*.wav
+*.pdf
+
+# Frontend dependencies and generated output
+node_modules/
+dist/
+playwright-report/
+test-results/
+web/screenshots/
+*.pem
+*.key

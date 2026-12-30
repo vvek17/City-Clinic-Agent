@@ -72,3 +72,43 @@ test("keyboard only: send a message and answer", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Patient details (local only)" })).toBeFocused();
 });
+
+test("new patient can register, then the request continues", async ({ page }) => {
+  await start(page);
+  const before = await (await page.request.get("/api/demo/stats")).json();
+  await trySample(page, "I want to book for my knee");
+  await page.getByRole("button", { name: "Fill new patient (not on file)" }).click();
+  await expect(page.getByLabel("First name")).not.toHaveValue("");
+  const first = await page.getByLabel("First name").inputValue();
+  await page.getByRole("button", { name: "Check my details" }).click();
+  await expect(page.getByRole("log")).toContainText("I couldn't find a matching chart.");
+  await page.getByRole("button", { name: "Register as a new patient" }).click();
+  await expect(page.getByRole("heading", { name: "New patient form" })).toBeFocused();
+  await expect(page.getByLabel("Type your message")).toHaveCount(0);
+  await page.getByRole("button", { name: "Fill demo details" }).click();
+  await expect(page.getByLabel("Email")).not.toHaveValue("");
+  await page.getByRole("button", { name: "Review details" }).click();
+  await expect(page.getByRole("heading", { name: "Save this registration" })).toBeVisible();
+  // Nothing saved before the caller confirms.
+  expect((await (await page.request.get("/api/demo/stats")).json()).patients).toBe(before.patients);
+  await page.getByRole("button", { name: "Change details" }).click();
+  await expect(page.getByLabel("Email")).not.toHaveValue("");
+  await page.getByRole("button", { name: "Review details" }).click();
+  await page.getByRole("button", { name: "Save registration" }).click();
+  await expect(page.getByRole("log")).toContainText("Registration saved. Your clinic ID is CC-");
+  await expect(page.getByRole("group", { name: "Answer" })).toBeVisible();
+  expect((await (await page.request.get("/api/demo/stats")).json()).patients).toBe(before.patients + 1);
+  // The new person's identity never appears in the conversation.
+  expect(await page.getByRole("log").innerText()).not.toContain(first);
+});
+
+test("declining registration saves nothing", async ({ page }) => {
+  await start(page);
+  await trySample(page, "How much do I owe?");
+  await page.getByRole("button", { name: "Fill new patient (not on file)" }).click();
+  await expect(page.getByLabel("First name")).not.toHaveValue("");
+  await page.getByRole("button", { name: "Check my details" }).click();
+  await page.getByRole("button", { name: "No thanks" }).click();
+  await expect(page.getByRole("log")).toContainText("Nothing saved.");
+  await expect(page.getByText("This chat has ended.")).toBeVisible();
+});

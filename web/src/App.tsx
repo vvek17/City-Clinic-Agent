@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, type ChatState, type Config, type Person } from "./api";
+import { api, ApiError, type ChatState, type Config, type NewPatient, type Person } from "./api";
 import { IdentityPanel } from "./IdentityPanel";
 import { EmergencyScreen } from "./EmergencyScreen";
+import { EMPTY_FORM, RegisterOffer, RegistrationForm, RegistrationReview } from "./RegistrationPanel";
+import { btn, card, CodeIcon, Logo, NewChatIcon, SendIcon } from "./ui";
 
 interface Line {
   id: number;
@@ -10,6 +12,8 @@ interface Line {
 }
 
 const NOT_SURE = "Not sure";
+const CHAT_UIS = ["text", "yes_no", "slot_options", "appointment_options", "confirm"];
+const BUTTON_UIS = ["yes_no", "slot_options", "appointment_options", "confirm", "register_offer", "register_review"];
 let nextId = 1;
 
 export default function App() {
@@ -21,10 +25,14 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [sample, setSample] = useState("default");
   const [showDebug, setShowDebug] = useState(false);
+  // New patient form values. Page memory only; cleared when the registration ends.
+  const [regForm, setRegForm] = useState<NewPatient>(EMPTY_FORM);
+  // The identity typed into the private form, kept only so the review card can show it.
+  const typedIdentity = useRef<Person | null>(null);
   // A ref, not state, so two clicks in the same instant still send only once.
   const inFlight = useRef(false);
   const started = useRef(false);
-  const logEnd = useRef<HTMLDivElement>(null);
+  const scrollEnd = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
 
@@ -53,6 +61,8 @@ export default function App() {
     setState(null);
     setDraft("");
     setSample("default");
+    setRegForm(EMPTY_FORM);
+    typedIdentity.current = null;
     void run(() => api.start());
   }, [run]);
 
@@ -63,15 +73,30 @@ export default function App() {
     startOver();
   }, [startOver]);
 
+  const ui = state?.ui;
+
+  // Forget private details as soon as no form needs them.
   useEffect(() => {
-    logEnd.current?.scrollIntoView({ block: "end" });
-  }, [lines, busy]);
+    if (ui && !ui.startsWith("register_") && ui !== "identity_form") {
+      typedIdentity.current = null;
+      setRegForm(EMPTY_FORM);
+    }
+  }, [ui]);
+
+  useEffect(() => {
+    // A long form starts at its top; everything else follows the newest message.
+    if (!busy && (ui === "identity_form" || ui === "register_form")) {
+      actionsRef.current?.scrollIntoView({ block: "start" });
+    } else {
+      scrollEnd.current?.scrollIntoView({ block: "end" });
+    }
+  }, [lines, busy, ui]);
 
   // After each reply, move focus to the next thing the caller can do.
   useEffect(() => {
     if (busy || !state) return;
     if (state.ui === "text") inputRef.current?.focus();
-    else if (["yes_no", "slot_options", "appointment_options", "confirm"].includes(state.ui)) {
+    else if (BUTTON_UIS.includes(state.ui)) {
       actionsRef.current?.querySelector<HTMLButtonElement>("button:not([disabled])")?.focus();
     }
   }, [state, busy]);
@@ -95,166 +120,274 @@ export default function App() {
 
   const identify = (patient: Person, guardian?: Person) => {
     if (!state) return;
+    typedIdentity.current = patient;
     void run(
       () => api.identify(state.session_id, patient, guardian),
       () => add("note", "Private details sent for checking (not shown in the chat)."),
     );
   };
 
-  const ui = state?.ui;
-  const chatOpen = ui === "text" || ui === "yes_no" || ui === "slot_options" || ui === "appointment_options" || ui === "confirm";
+  const registerAnswer = (answer: "yes" | "no" | "change", label: string) => {
+    if (!state) return;
+    void run(
+      () => api.register(state.session_id, answer),
+      () => add("caller", label),
+    );
+  };
+
+  const registerSubmit = () => {
+    if (!state) return;
+    void run(
+      () => api.registerForm(state.session_id, regForm),
+      () => add("note", "New patient form sent for checking (not shown in the chat)."),
+    );
+  };
+
+  const chatOpen = !!ui && CHAT_UIS.includes(ui);
+  const fresh = ui === "text" && lines.length <= 1 && !lines.some((l) => l.who === "caller");
   const expired = error !== null && error.includes("start over");
+  const safety = ui === "emergency" || ui === "crisis";
+
+  const samples = ui === "text" && config && config.samples.length > 0 && (
+    <div
+      role="group"
+      aria-label="Try this"
+      className={fresh ? "mt-4 flex flex-wrap justify-center gap-2" : "mb-2 flex gap-2 overflow-x-auto pb-1"}
+    >
+      {config.samples.map((s) => (
+        <button
+          key={s.key}
+          type="button"
+          disabled={busy}
+          onClick={() => trySample(s.key, s.text)}
+          className="min-h-10 shrink-0 rounded-full border border-zinc-200 bg-white px-4 text-sm text-zinc-700 hover:bg-zinc-100 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-900"
+        >
+          {s.text}
+        </button>
+      ))}
+    </div>
+  );
+
+  const composer = (
+    <form
+      className="flex items-center gap-2 rounded-[28px] border border-zinc-200 bg-white py-2 pl-5 pr-2 shadow-[0_2px_12px_rgba(0,0,0,0.06)] focus-within:border-zinc-400"
+      onSubmit={(e) => {
+        e.preventDefault();
+        send(draft);
+      }}
+    >
+      <label htmlFor="message" className="sr-only">
+        Type your message
+      </label>
+      <input
+        id="message"
+        ref={inputRef}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        maxLength={1000}
+        autoComplete="off"
+        placeholder="Message City Clinic"
+        className="min-h-10 min-w-0 flex-1 bg-transparent text-base text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
+      />
+      <button
+        type="submit"
+        aria-label="Send"
+        disabled={busy || !draft.trim()}
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-white hover:bg-zinc-700 disabled:bg-zinc-200 disabled:text-zinc-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+      >
+        <SendIcon />
+      </button>
+    </form>
+  );
+
+  const errorBox = error && (
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-red-900">
+      <span className="flex-1">{error}</span>
+      {expired && (
+        <button type="button" onClick={startOver} className={btn.primary}>
+          Start over
+        </button>
+      )}
+    </div>
+  );
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2 sm:py-3">
-          <div className="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-3">
-            <h1 className="text-xl font-semibold text-teal-900">City Clinic</h1>
-            {config && (
-              <span className="w-fit rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 sm:px-3 sm:py-1 sm:text-sm">
-                {config.label}
-              </span>
-            )}
-          </div>
-          <div className="ml-auto flex gap-2">
-            {config?.mode === "demo" && (
-              <button
-                type="button"
-                onClick={() => setShowDebug((v) => !v)}
-                aria-expanded={showDebug}
-                aria-controls="debug-panel"
-                className="min-h-11 whitespace-nowrap rounded-lg border border-slate-300 px-3 text-sm text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
-              >
-                {showDebug ? "Hide debug" : "Debug"}
-              </button>
-            )}
+    <div className="flex h-[100dvh] bg-white text-zinc-900">
+      {/* Sidebar, like a chat app. Desktop only. */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50 p-3 md:flex">
+        <div className="flex items-center gap-2 px-2 py-2">
+          <Logo />
+          <span className="font-semibold">City Clinic</span>
+        </div>
+        <button
+          type="button"
+          onClick={startOver}
+          disabled={busy}
+          className="mt-2 flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-zinc-800 hover:bg-zinc-200/70 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-900"
+        >
+          <NewChatIcon />
+          New chat
+        </button>
+        <div className="mt-auto space-y-3 px-2 pb-1 text-xs text-zinc-500">
+          {config && <p className="rounded-lg bg-amber-100 px-2 py-1.5 font-medium text-amber-900">{config.label}</p>}
+          <p>Names, birth dates and phone numbers are checked locally and never sent to the AI.</p>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-1 px-2 sm:px-4">
+          <button type="button" onClick={startOver} disabled={busy} aria-label="New chat" className={`${btn.icon} md:hidden`}>
+            <NewChatIcon />
+          </button>
+          <h1 className="px-2 text-lg font-semibold text-zinc-800">City Clinic</h1>
+          {config && (
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900 md:hidden">
+              {config.mode === "live" ? "Live" : "Demo"}
+            </span>
+          )}
+          {config?.mode === "demo" && (
             <button
               type="button"
-              onClick={startOver}
-              disabled={busy}
-              className="min-h-11 whitespace-nowrap rounded-lg border border-slate-300 px-3 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
+              onClick={() => setShowDebug((v) => !v)}
+              aria-expanded={showDebug}
+              aria-controls="debug-panel"
+              className="ml-auto flex min-h-10 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-900"
             >
-              Start over
+              <CodeIcon />
+              {showDebug ? "Hide debug" : "Debug"}
             </button>
-          </div>
-        </div>
-        <p className="bg-red-50 px-4 py-2 text-center text-sm text-red-900 sm:text-base">
-          <strong>Emergency?</strong> Call{" "}
-          <a className="font-semibold underline" href="tel:911">911</a>. <strong>In crisis?</strong> Call or text{" "}
-          <a className="font-semibold underline" href="tel:988">988</a>.
-        </p>
-      </header>
-
-      <div className="mx-auto flex w-full max-w-3xl min-h-0 flex-1 flex-col md:flex-row">
-        <main className="flex min-h-0 flex-1 flex-col">
-          <div role="log" aria-live="polite" aria-label="Conversation" className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-            {lines.map((line) => (
-              <Bubble key={line.id} line={line} />
-            ))}
-            {busy && (
-              <div role="status" className="flex items-center gap-2 text-slate-500">
-                <span className="sr-only">The clinic is replying</span>
-                <span aria-hidden="true" className="flex gap-1 rounded-2xl bg-white px-4 py-3 shadow-sm">
-                  <Dot delay="0ms" />
-                  <Dot delay="150ms" />
-                  <Dot delay="300ms" />
-                </span>
-              </div>
-            )}
-            <div ref={logEnd} />
-          </div>
-
-          {error && (
-            <div role="alert" className="mx-4 mb-2 flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-900">
-              <span className="flex-1">{error}</span>
-              {expired && (
-                <button type="button" onClick={startOver} className="min-h-11 rounded-lg bg-red-800 px-4 font-medium text-white">
-                  Start over
-                </button>
-              )}
-            </div>
           )}
+        </header>
+        <p className="shrink-0 bg-red-50 px-4 py-1.5 text-center text-sm text-red-900">
+          <strong>Emergency?</strong> Call{" "}
+          <a className="font-semibold underline" href="tel:911">
+            911
+          </a>
+          . <strong>In crisis?</strong> Call or text{" "}
+          <a className="font-semibold underline" href="tel:988">
+            988
+          </a>
+          .
+        </p>
 
-          <div ref={actionsRef} className="max-h-[70dvh] overflow-y-auto border-t border-slate-200 bg-white px-4 py-3">
-            {state && <Actions state={state} busy={busy} send={send} />}
-
-            {ui === "identity_form" && state?.identity_form && (
-              <IdentityPanel form={state.identity_form} busy={busy} sample={sample} onSubmit={identify} />
-            )}
-
-            {ui === "ended" && (
-              <div className="flex flex-wrap items-center gap-3 py-2">
-                <p className="flex-1 text-slate-700">This chat has ended.</p>
-                <button type="button" onClick={startOver} className="min-h-11 rounded-lg bg-teal-700 px-5 font-medium text-white hover:bg-teal-800">
-                  Start over
-                </button>
-              </div>
-            )}
-
-            {chatOpen && ui === "text" && config && config.samples.length > 0 && (
-              <div className="mb-3">
-                <p id="try-this" className="mb-2 text-sm font-medium text-slate-600">Try this</p>
-                <div role="group" aria-labelledby="try-this" className="flex gap-2 overflow-x-auto pb-1">
-                  {config.samples.map((s) => (
-                    <button
-                      key={s.key}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => trySample(s.key, s.text)}
-                      className="min-h-11 shrink-0 rounded-full border border-teal-200 bg-teal-50 px-4 text-sm text-teal-900 hover:bg-teal-100 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
-                    >
-                      {s.text}
-                    </button>
-                  ))}
+        <div className="flex min-h-0 flex-1">
+          <main className="flex min-w-0 flex-1 flex-col">
+            {fresh ? (
+              // Empty chat: greeting, message box and suggestions in the middle of the page.
+              <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-16">
+                <div className="w-full max-w-2xl">
+                  <div role="log" aria-live="polite" aria-label="Conversation" className="mb-6 text-center">
+                    {lines.map((line) => (
+                      <h2 key={line.id} className="text-2xl font-semibold text-zinc-800 sm:text-3xl">
+                        <span className="sr-only">Clinic said: </span>
+                        {line.text}
+                      </h2>
+                    ))}
+                  </div>
+                  {composer}
+                  {samples}
+                  {error && <div className="mt-4">{errorBox}</div>}
                 </div>
               </div>
-            )}
+            ) : (
+              <>
+                <div className="flex-1 overflow-y-auto">
+                  <div className="mx-auto w-full max-w-3xl px-4 py-6">
+                    <div role="log" aria-live="polite" aria-label="Conversation" className="space-y-6">
+                      {lines.map((line) => (
+                        <Message key={line.id} line={line} />
+                      ))}
+                      {busy && (
+                        <div role="status" className="flex items-center gap-3">
+                          <Logo />
+                          <span className="sr-only">The clinic is replying</span>
+                          <span aria-hidden="true" className="flex gap-1">
+                            <Dot delay="0ms" />
+                            <Dot delay="150ms" />
+                            <Dot delay="300ms" />
+                          </span>
+                        </div>
+                      )}
+                    </div>
 
-            {chatOpen && (
-              <form
-                className="flex gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  send(draft);
-                }}
-              >
-                <label htmlFor="message" className="sr-only">Type your message</label>
-                <input
-                  id="message"
-                  ref={inputRef}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  maxLength={1000}
-                  autoComplete="off"
-                  placeholder="Type your message"
-                  className="min-h-12 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base focus:border-teal-700 focus:outline focus:outline-2 focus:outline-teal-700"
-                />
-                <button
-                  type="submit"
-                  disabled={busy || !draft.trim()}
-                  className="min-h-12 rounded-lg bg-teal-700 px-5 font-medium text-white hover:bg-teal-800 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-                >
-                  Send
-                </button>
-              </form>
-            )}
-          </div>
-        </main>
+                    <div ref={actionsRef} className="mt-4 space-y-3 md:pl-10">
+                      {state && <Actions state={state} busy={busy} send={send} />}
+                      {ui === "identity_form" && state?.identity_form && (
+                        <IdentityPanel form={state.identity_form} busy={busy} sample={sample} onSubmit={identify} />
+                      )}
+                      {ui === "register_offer" && (
+                        <RegisterOffer
+                          busy={busy}
+                          onAnswer={(a) => registerAnswer(a, a === "yes" ? "Register as a new patient" : "No thanks")}
+                        />
+                      )}
+                      {ui === "register_form" && state?.register_form && (
+                        <RegistrationForm
+                          form={state.register_form}
+                          value={regForm}
+                          onChange={setRegForm}
+                          busy={busy}
+                          onSubmit={registerSubmit}
+                          onCancel={() => registerAnswer("no", "Cancel registration")}
+                        />
+                      )}
+                      {ui === "register_review" && (
+                        <RegistrationReview
+                          person={typedIdentity.current}
+                          value={regForm}
+                          form={state?.register_form ?? null}
+                          busy={busy}
+                          onAnswer={(a) =>
+                            registerAnswer(a, { yes: "Save registration", change: "Change details", no: "Cancel registration" }[a])
+                          }
+                        />
+                      )}
+                      {errorBox}
+                    </div>
+                    <div ref={scrollEnd} />
+                  </div>
+                </div>
 
-        {showDebug && config?.mode === "demo" && (
-          <aside id="debug-panel" aria-label="Debug panel" className="max-h-72 overflow-auto border-t border-slate-200 bg-slate-900 p-4 text-slate-100 md:max-h-none md:w-80 md:border-l md:border-t-0">
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-300">Debug (demo only)</h2>
-            <pre className="whitespace-pre-wrap break-words text-xs leading-relaxed">
-              {JSON.stringify(state?.debug ?? null, null, 2)}
-            </pre>
-          </aside>
-        )}
+                <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-3">
+                  {chatOpen && samples}
+                  {chatOpen && composer}
+                  {ui === "ended" && (
+                    <div className="flex flex-wrap items-center gap-3 rounded-[28px] border border-zinc-200 bg-zinc-50 py-2 pl-5 pr-2">
+                      <p className="flex-1 text-zinc-600">This chat has ended.</p>
+                      <button type="button" onClick={startOver} className={btn.primary}>
+                        Start over
+                      </button>
+                    </div>
+                  )}
+                  {ui && !chatOpen && ui !== "ended" && !safety && (
+                    <p className="rounded-[28px] border border-dashed border-zinc-200 py-3 text-center text-sm text-zinc-500">
+                      Finish the form above to continue.
+                    </p>
+                  )}
+                  <p className="mt-2 text-center text-xs text-zinc-500">
+                    {config ? config.label + ". " : ""}Replies are fixed clinic text chosen by Python.
+                  </p>
+                </div>
+              </>
+            )}
+          </main>
+
+          {showDebug && config?.mode === "demo" && (
+            <aside
+              id="debug-panel"
+              aria-label="Debug panel"
+              className="fixed inset-x-0 bottom-0 z-40 max-h-[45dvh] overflow-auto border-t border-zinc-200 bg-zinc-950 p-4 text-zinc-100 md:static md:max-h-none md:w-80 md:border-l md:border-t-0"
+            >
+              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">Debug (demo only)</h2>
+              <pre className="whitespace-pre-wrap break-words text-xs leading-relaxed">
+                {JSON.stringify(state?.debug ?? null, null, 2)}
+              </pre>
+            </aside>
+          )}
+        </div>
       </div>
 
-      {(ui === "emergency" || ui === "crisis") && state?.reply !== undefined && (
-        <EmergencyScreen kind={ui} text={lastClinic(lines)} onStartOver={startOver} />
-      )}
+      {safety && <EmergencyScreen kind={ui} text={lastClinic(lines)} onStartOver={startOver} />}
     </div>
   );
 }
@@ -262,14 +395,14 @@ export default function App() {
 function Actions({ state, busy, send }: { state: ChatState; busy: boolean; send: (t: string) => void }) {
   if (state.ui === "yes_no") {
     return (
-      <div role="group" aria-label="Answer" className="mb-3 grid grid-cols-3 gap-2">
+      <div role="group" aria-label="Answer" className="flex flex-wrap gap-2">
         {["Yes", "No", NOT_SURE].map((label) => (
           <button
             key={label}
             type="button"
             disabled={busy}
             onClick={() => send(label.toLowerCase())}
-            className="min-h-12 rounded-lg border-2 border-teal-700 bg-white text-lg font-medium text-teal-900 hover:bg-teal-50 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            className={`${btn.secondary} min-w-24`}
           >
             {label}
           </button>
@@ -279,22 +412,29 @@ function Actions({ state, busy, send }: { state: ChatState; busy: boolean; send:
   }
   if (state.ui === "slot_options" || state.ui === "appointment_options") {
     return (
-      <div role="group" aria-label={state.ui === "slot_options" ? "Available times" : "Your appointments"} className="mb-3 grid gap-2 sm:grid-cols-2">
+      <div
+        role="group"
+        aria-label={state.ui === "slot_options" ? "Available times" : "Your appointments"}
+        className="grid gap-2 sm:grid-cols-2"
+      >
         {state.options.map((o) => (
           <button
             key={o.number}
             type="button"
             disabled={busy}
             onClick={() => send(o.send)}
-            className="flex min-h-14 items-start gap-3 rounded-xl border border-slate-300 bg-white p-3 text-left hover:border-teal-700 hover:bg-teal-50 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            className="flex min-h-14 items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-3 text-left shadow-sm hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
           >
-            <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-700 font-semibold text-white">
+            <span
+              aria-hidden="true"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-sm font-semibold text-white"
+            >
               {o.number}
             </span>
             <span>
               <span className="sr-only">Option {o.number}: </span>
               <span className="block font-medium">{o.title}</span>
-              {o.detail && <span className="block text-slate-600">{o.detail}</span>}
+              {o.detail && <span className="block text-sm text-zinc-600">{o.detail}</span>}
             </span>
           </button>
         ))}
@@ -304,25 +444,17 @@ function Actions({ state, busy, send }: { state: ChatState; busy: boolean; send:
   if (state.ui === "confirm" && state.proposal) {
     const p = state.proposal;
     return (
-      <section aria-labelledby="offer-title" className="mb-3 rounded-xl border-2 border-teal-700 bg-teal-50 p-4">
-        <h2 id="offer-title" className="text-lg font-semibold text-teal-900">{p.title}</h2>
-        {p.detail && <p className="mt-1 text-slate-800">{p.detail}</p>}
-        <p className="mt-1 text-sm text-slate-600">Nothing is saved until you confirm.</p>
+      <section aria-labelledby="offer-title" className={card}>
+        <h2 id="offer-title" className="text-lg font-semibold text-zinc-900">
+          {p.title}
+        </h2>
+        {p.detail && <p className="mt-1 text-zinc-800">{p.detail}</p>}
+        <p className="mt-1 text-sm text-zinc-500">Nothing is saved until you confirm.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => send(p.confirm_send)}
-            className="min-h-12 rounded-lg bg-teal-700 px-6 text-lg font-medium text-white hover:bg-teal-800 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-          >
+          <button type="button" disabled={busy} onClick={() => send(p.confirm_send)} className={btn.primary}>
             Confirm
           </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => send(p.change_send)}
-            className="min-h-12 rounded-lg border border-slate-400 bg-white px-6 text-lg font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-          >
+          <button type="button" disabled={busy} onClick={() => send(p.change_send)} className={btn.secondary}>
             Change
           </button>
         </div>
@@ -337,20 +469,25 @@ function lastClinic(lines: Line[]) {
   return "";
 }
 
-function Bubble({ line }: { line: Line }) {
+function Message({ line }: { line: Line }) {
   if (line.who === "note") {
-    return <p className="text-center text-sm italic text-slate-500">{line.text}</p>;
+    return <p className="text-center text-xs text-zinc-500">{line.text}</p>;
   }
-  const caller = line.who === "caller";
+  if (line.who === "caller") {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[80%] whitespace-pre-line rounded-3xl bg-zinc-100 px-4 py-2.5 leading-relaxed text-zinc-900">
+          <span className="sr-only">You said: </span>
+          {line.text}
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className={caller ? "flex justify-end" : "flex justify-start"}>
-      <div
-        className={
-          "max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-3 text-base leading-relaxed shadow-sm " +
-          (caller ? "rounded-br-sm bg-teal-700 text-white" : "rounded-bl-sm bg-white text-slate-900")
-        }
-      >
-        <span className="sr-only">{caller ? "You said: " : "Clinic said: "}</span>
+    <div className="flex items-start gap-3">
+      <Logo />
+      <div className="min-w-0 flex-1 whitespace-pre-line pt-0.5 leading-7 text-zinc-900">
+        <span className="sr-only">Clinic said: </span>
         {line.text}
       </div>
     </div>
@@ -358,5 +495,5 @@ function Bubble({ line }: { line: Line }) {
 }
 
 function Dot({ delay }: { delay: string }) {
-  return <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400" style={{ animationDelay: delay }} />;
+  return <span className="h-2 w-2 animate-bounce rounded-full bg-zinc-400" style={{ animationDelay: delay }} />;
 }

@@ -7,6 +7,9 @@ export type Ui =
   | "appointment_options"
   | "confirm"
   | "identity_form"
+  | "register_offer"
+  | "register_form"
+  | "register_review"
   | "emergency"
   | "crisis"
   | "ended";
@@ -34,6 +37,35 @@ export interface IdentityForm {
   guardian_label: string;
 }
 
+export interface Plan {
+  id: string;
+  name: string;
+}
+
+export interface RegisterForm {
+  label: string;
+  guardian: boolean;
+  plans: Plan[];
+}
+
+// The new patient form. Name, birth date and phone are not here: they went to the identity form.
+export interface NewPatient {
+  email: string;
+  street: string;
+  contact_name: string;
+  contact_relationship: string;
+  contact_phone: string;
+  preferred_language: string;
+  interpreter_required: boolean;
+  accessibility_needs: string;
+  insurance_plan_id: string;
+  insurance_id: string;
+  primary_body_part: string;
+  allergies: string;
+  medicines: string;
+  medical_history: string;
+}
+
 export interface ChatState {
   session_id: string;
   reply: string | null;
@@ -42,6 +74,7 @@ export interface ChatState {
   proposal: Proposal | null;
   emergency: boolean;
   identity_form: IdentityForm | null;
+  register_form: RegisterForm | null;
   debug: Record<string, unknown> | null;
 }
 
@@ -104,5 +137,10 @@ export const api = {
     call<ChatState>(`/api/sessions/${encodeURIComponent(id)}/messages`, { text }),
   identify: (id: string, patient: Person, guardian?: Person) =>
     call<ChatState>(`/api/sessions/${encodeURIComponent(id)}/identity`, guardian ? { patient, guardian } : { patient }),
+  register: (id: string, answer: "yes" | "no" | "change") =>
+    call<ChatState>(`/api/sessions/${encodeURIComponent(id)}/registration`, { answer }),
+  registerForm: (id: string, form: NewPatient) =>
+    call<ChatState>(`/api/sessions/${encodeURIComponent(id)}/registration/form`, form),
   demoPatient: (sample: string) => call<Person>(`/api/demo/patient?sample=${encodeURIComponent(sample)}`),
+  demoNewPatient: () => call<{ identity: Person; form: NewPatient }>("/api/demo/new-patient"),
 };
