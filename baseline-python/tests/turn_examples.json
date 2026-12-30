@@ -1,0 +1,138 @@
+[
+  {
+    "urgent_signs": [],
+    "people": [],
+    "concerns": [],
+    "surgeries": [
+      {
+        "ref": "s1",
+        "person_ref": "caller",
+        "status": "completed",
+        "body_part": "back",
+        "elsewhere": "yes",
+        "when": {
+          "words": "four months ago",
+          "kind": "ago",
+          "amount": 4,
+          "unit": "month",
+          "weekday": null,
+          "year": null,
+          "month": null,
+          "day": null,
+          "approximate": false
+        },
+        "quote": "it was four months ago"
+      }
+    ],
+    "requests": [],
+    "conversation_actions": [],
+    "pending_answer": "not_answered",
+    "proposal_reply": "none",
+    "selected_option": null,
+    "corrections": [
+      {
+        "ref": "s1",
+        "field": "when",
+        "quote": "Actually, sorry, it was four months ago"
+      }
+    ],
+    "boundary_flags": [],
+    "unclear": []
+  },
+  {
+    "urgent_signs": [],
+    "people": [
+      {
+        "ref": "caller",
+        "relationship": "self",
+        "stated_age": null
+      }
+    ],
+    "concerns": [
+      {
+        "ref": "new_c1",
+        "person_ref": "caller",
+        "body_part": "shoulder",
+        "side": null,
+        "status": "resolved",
+        "symptoms": [
+          "pain"
+        ],
+        "started": {
+          "words": "last year",
+          "kind": "vague",
+          "amount": null,
+          "unit": null,
+          "weekday": null,
+          "year": null,
+          "month": null,
+          "day": null,
+          "approximate": true
+        },
+        "suspected_problem": null,
+        "suspected_cause": null,
+        "injury": "not_stated",
+        "injury_when": null,
+        "injury_source": null,
+        "worsening": "not_stated",
+        "limits_function": "not_stated",
+        "quote": "My shoulder hurt last year but it's fine now"
+      },
+      {
+        "ref": "new_c2",
+        "person_ref": "caller",
+        "body_part": "knee",
+        "side": null,
+        "status": "current",
+        "symptoms": [
+          "pain"
+        ],
+        "started": {
+          "words": "today",
+          "kind": "today",
+          "amount": null,
+          "unit": null,
+          "weekday": null,
+          "year": null,
+          "month": null,
+          "day": null,
+          "approximate": false
+        },
+        "suspected_problem": null,
+        "suspected_cause": "running",
+        "injury": "uncertain",
+        "injury_when": null,
+        "injury_source": null,
+        "worsening": "not_stated",
+        "limits_function": "not_stated",
+        "quote": "My knee hurts today"
+      }
+    ],
+    "surgeries": [],
+    "requests": [
+      {
+        "ref": "new_r1",
+        "person_ref": "caller",
+        "intent": "book",
+        "status": "active",
+        "concern_ref": "new_c2",
+        "provider_words": "Dr. Sam",
+        "locations": [],
+        "preferred_when": null,
+        "appointment_words": null,
+        "medicine_words": null,
+        "days_left": null,
+        "deadline_stated": "not_stated",
+        "legal_request": "not_stated",
+        "quote": "Can I see Dr. Sam?"
+      }
+    ],
+    "conversation_actions": [],
+    "pending_answer": "not_answered",
+    "proposal_reply": "none",
+    "selected_option": null,
+    "corrections": [],
+    "boundary_flags": [],
+    "unclear": []
+  }
+]
