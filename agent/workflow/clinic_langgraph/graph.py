@@ -198,7 +198,7 @@ def graph_handle(self, message: str, *, crisis_cleared=False) -> str:
 '''src/conversation.py
     └── Conversation class
               ↓ import
-agent/clinic_langgraph/graph.py
+workflow/clinic_langgraph/graph.py
     └── GraphConversation class
               ↓ inherits
     Existing functions and memory'''

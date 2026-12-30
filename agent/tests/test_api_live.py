@@ -124,7 +124,7 @@ def test_registration_offer_text_is_shared():
 
 
 # ----- LangChain flow: reason first, then identity, then registration if not on file ----------
-from agent.clinic_langchain.tools import ALLOWED_TOOL, execute_tool  # noqa: E402
+from workflow.clinic_langchain.tools import ALLOWED_TOOL, execute_tool  # noqa: E402
 from api.pretend_ai import _concern, _turn  # noqa: E402
 
 STORY = "I am having problem in shoulder"

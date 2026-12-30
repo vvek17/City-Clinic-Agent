@@ -75,7 +75,7 @@ class LiveBackend:
         self.label = LIVE_LABEL
         if langchain:
             # Load the optional graph only when the website uses LangChain.
-            from agent.clinic_langgraph.graph import GraphConversation
+            from workflow.clinic_langgraph.graph import GraphConversation
             self.conversation_class = GraphConversation
             self.label = LIVE_LABEL + " (LangChain + LangGraph)"
         self.connect = connect or database.connect_database
@@ -87,7 +87,7 @@ class LiveBackend:
         if self.offline:
             self.make_extractor = make_extractor
         elif langchain:
-            from agent.clinic_langchain.langchain_extractor import make_extractor as langchain_extractor
+            from workflow.clinic_langchain.langchain_extractor import make_extractor as langchain_extractor
             shared = langchain_extractor()
             self.make_extractor = lambda: Recorder(shared)
         else:
@@ -97,10 +97,10 @@ class LiveBackend:
     def new_session_parts(self):
         read_tool = None
         if self.langchain:
-            from agent.clinic_langchain.tools import AgentClinic
+            from workflow.clinic_langchain.tools import AgentClinic
             clinic = AgentClinic(None)
             if not self.offline:
-                from agent.clinic_langchain.langchain_extractor import make_read_tool
+                from workflow.clinic_langchain.langchain_extractor import make_read_tool
                 read_tool = make_read_tool(clinic)
             elif self.offline_read_tool:
                 read_tool = self.offline_read_tool(clinic)

@@ -6,7 +6,7 @@ from src.extraction_schema import TurnExtraction
 from src.openai_extractor import MODEL
 from src.prompt_builder import Prompt
 
-from agent.clinic_langchain.tools import READ_TASKS, create_tools, execute_tool
+from workflow.clinic_langchain.tools import READ_TASKS, create_tools, execute_tool
 
 
 # LangChain helps turn a caller's words into facts. Python applies the clinic

@@ -33,6 +33,6 @@ node_modules/
 dist/
 playwright-report/
 test-results/
-web/screenshots/
+agent/web/screenshots/
 *.pem
 *.key

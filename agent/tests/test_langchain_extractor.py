@@ -11,7 +11,7 @@ from src import chat, replies
 from src.clinic import Clinic
 from src.conversation import Conversation
 from src.extraction_schema import TurnExtraction
-from agent.clinic_langchain.langchain_extractor import make_extractor
+from workflow.clinic_langchain.langchain_extractor import make_extractor
 from src.prompt_builder import build_prompt
 from tests.test_conversation import turn
 
@@ -82,7 +82,7 @@ def test_terminal_checks_safety_first(offline, monkeypatch, capsys):
 
 @pytest.mark.parametrize("status", ["completed", "incomplete", "timeout", "no_call"])
 def test_verified_appointment_tool(offline, monkeypatch, status):
-    from agent.clinic_langchain.langchain_extractor import make_appointment_tool
+    from workflow.clinic_langchain.langchain_extractor import make_appointment_tool
 
     requests, _ = offline
     clinic = Clinic(None)
@@ -134,7 +134,7 @@ def test_verified_appointment_tool(offline, monkeypatch, status):
     [{"name": "get_appointments", "args": {}}] * 2,
 ])
 def test_reject_unapproved_requests(calls):
-    from agent.clinic_langchain.tools import execute_tool
+    from workflow.clinic_langchain.tools import execute_tool
     assert execute_tool(Clinic(None), calls) is None
 
 
@@ -156,8 +156,8 @@ def test_expired_identity_pauses_lookup():
 # Phase 2: real LangChain bindings, with a simulated OpenAI HTTP response.
 @pytest.fixture
 def read_model(offline, monkeypatch):
-    from agent.clinic_langchain.langchain_extractor import make_read_tool
-    from agent.clinic_langchain.tools import AgentClinic
+    from workflow.clinic_langchain.langchain_extractor import make_read_tool
+    from workflow.clinic_langchain.tools import AgentClinic
 
     requests, _ = offline
     selection = {"name": "get_appointments", "args": {}, "status": "completed"}
@@ -227,7 +227,7 @@ def test_phase2_database_failure_is_not_an_empty_list(read_model, monkeypatch):
 
 
 def test_phase2_missing_search_plan_cannot_run(read_model):
-    from agent.clinic_langchain.tools import execute_tool
+    from workflow.clinic_langchain.tools import execute_tool
 
     session, _, _ = read_model
     calls = [{"name": "search_slots", "args": {}}]

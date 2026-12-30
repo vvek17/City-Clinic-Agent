@@ -11,12 +11,12 @@ Add the newest change at the top of **Unreleased**. Copy the [entry template](do
 
 ### 2026-12-30 — Connected LangGraph to terminal chat
 
-- `python3 -m src.chat --langchain` routes messages through [GraphConversation](agent/clinic_langgraph/graph.py) using the existing LangChain extractor and tools. The default terminal command and website are unchanged.
+- `python3 -m src.chat --langchain` routes messages through [GraphConversation](workflow/clinic_langgraph/graph.py) using the existing LangChain extractor and tools. The default terminal command and website are unchanged.
 - Added LangGraph to the optional dependencies. No tests or API calls were run.
 
-### 2026-12-30 — Grouped LangChain and LangGraph under `agent/`
+### 2026-12-30 — Grouped LangChain and LangGraph under `workflow/`
 
-- [LangChain](agent/clinic_langchain/) contains the extractor and tools. [LangGraph](agent/clinic_langgraph/graph.py) contains the existing workflow and turn state. Updated imports for the terminal, web backend and tests.
+- [LangChain](workflow/clinic_langchain/) contains the extractor and tools. [LangGraph](workflow/clinic_langgraph/graph.py) contains the existing workflow and turn state. Updated imports for the terminal, web backend and tests.
 - No tests or API calls ran for this folder change.
 
 ### 2026-12-29 — Website greeting asks for the reason; LangChain web flow tested
@@ -60,7 +60,7 @@ Add the newest change at the top of **Unreleased**. Copy the [entry template](do
 
 ### 2026-12-29 — Added four local clinic tools for LangChain chat
 
-- Python runs patient details, insurance, slot search and confirmed staff case tools in [agent/clinic_langchain/tools.py](agent/clinic_langchain/tools.py). The model can request appointment lookup only. The other tools reuse the clinic workflow without additional model calls.
+- Python runs patient details, insurance, slot search and confirmed staff case tools in [workflow/clinic_langchain/tools.py](workflow/clinic_langchain/tools.py). The model can request appointment lookup only. The other tools reuse the clinic workflow without additional model calls.
 - No tests run for this change.
 
 ### 2026-12-29 — Connected the read-only appointment tool
@@ -71,7 +71,7 @@ Add the newest change at the top of **Unreleased**. Copy the [entry template](do
 
 ### 2026-12-29 — Moved LangChain into the agent package
 
-- **Change** The [LangChain extractor](agent/clinic_langchain/langchain_extractor.py) now lives in `agent/clinic_langchain/`. The chat command stays the same. Both extractors still use the shared prompt and schema in `src/`.
+- **Change** The [LangChain extractor](workflow/clinic_langchain/langchain_extractor.py) now lives in `workflow/clinic_langchain/`. The chat command stays the same. Both extractors still use the shared prompt and schema in `src/`.
 
 ### 2026-12-29 — Started tracking project changes
 
@@ -83,7 +83,7 @@ Add the newest change at the top of **Unreleased**. Copy the [entry template](do
 
 - **Change** Run `python3 -m src.chat --langchain` to extract caller facts through LangChain. The original `python3 -m src.chat` command still uses the OpenAI SDK directly. Both use the existing prompt, masking and Pydantic schema.
 - **Why** Try the new integration while keeping the original terminal workflow available.
-- **Files** [Extractor](agent/clinic_langchain/langchain_extractor.py), [terminal](src/chat.py), [dependencies](requirements.txt) and [tests](tests/test_langchain_extractor.py).
+- **Files** [Extractor](workflow/clinic_langchain/langchain_extractor.py), [terminal](src/chat.py), [dependencies](requirements.txt) and [tests](tests/test_langchain_extractor.py).
 - **Checks** At the time of the change, 475 tests passed with temporary PostgreSQL, including five offline LangChain tests.
 - **Still open** Live LangChain extraction has not been verified. The earlier live evaluation scores belong to the direct OpenAI integration.
 

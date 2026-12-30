@@ -64,8 +64,8 @@ def run_chat(extractor, *, use_langchain=False):
     # One conversation keeps the same memory until the caller exits.
     read_tool = None
     if use_langchain:
-        from agent.clinic_langchain.langchain_extractor import make_read_tool
-        from agent.clinic_langchain.tools import AgentClinic
+        from workflow.clinic_langchain.langchain_extractor import make_read_tool
+        from workflow.clinic_langchain.tools import AgentClinic
         clinic = AgentClinic(None)
         read_tool = make_read_tool(clinic)
     else:
@@ -121,7 +121,7 @@ def main(*, use_langchain=False):
         return
     extractor = extract_turn
     if use_langchain:
-        from agent.clinic_langchain.langchain_extractor import make_extractor
+        from workflow.clinic_langchain.langchain_extractor import make_extractor
         extractor = make_extractor()
     print("Live chat model:", MODEL)
     try:
