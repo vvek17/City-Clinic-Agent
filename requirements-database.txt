@@ -1,2 +1,0 @@
--r requirements-engine.txt
-psycopg[binary]>=3.2,<4

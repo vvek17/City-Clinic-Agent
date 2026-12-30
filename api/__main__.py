@@ -53,7 +53,7 @@ def live_backend(langchain):
             import langchain_openai  # noqa: F401
             import langgraph.graph  # noqa: F401
         except ImportError:
-            sys.exit("Install LangChain and LangGraph with python3 -m pip install -r requirements-langchain.txt")
+            sys.exit("Install LangChain and LangGraph with python3 -m pip install -r requirements.txt")
     from .backends import LiveBackend
     print(f"Database: {os.getenv('PGDATABASE', 'final_check')} ({patients} fictional patients). "
           "Confirmed actions change this database.")
@@ -74,7 +74,7 @@ def main():
         import fastapi  # noqa: F401
         import uvicorn
     except ImportError:
-        sys.exit("Install the web server first:  python3 -m pip install -r requirements-web.txt")
+        sys.exit("Install the web server first:  python3 -m pip install -r requirements.txt")
     build_web(args.rebuild)
     if args.live:
         from .main import create_app

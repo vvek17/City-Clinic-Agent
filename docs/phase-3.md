@@ -51,7 +51,7 @@ For a refill use `pat_020`, `202-555-0120`, `1959-04-22`, `no`, then `refill` an
 
 ## Setup and tests
 
-Install `python3 -m pip install -r requirements-database.txt` in the interpreter used to run the program. The existing Mac defaults are a temporary PostgreSQL socket and database `final_check`. Override with `PGHOST` and `PGDATABASE` for another loaded database. PostgreSQL must be running. See README for initial loading.
+Install `python3 -m pip install -r requirements.txt` in the interpreter used to run the program. The existing Mac defaults are a temporary PostgreSQL socket and database `final_check`. Override with `PGHOST` and `PGDATABASE` for another loaded database. PostgreSQL must be running. See README for initial loading.
 
 Run `RUN_CLINIC_DB_TESTS=1 /usr/bin/python3 -m pytest -q` with PostgreSQL client tools available, pgvector installed, and a local role allowed to create test databases. Tests create a uniquely named database, load the schema and fictional seed, and remove that test database afterward. With the environment flag omitted, the PostgreSQL suite is skipped.
 

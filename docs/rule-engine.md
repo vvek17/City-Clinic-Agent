@@ -1,7 +1,7 @@
 # Trying the fictional rule engine
 
 Run these commands from the project root. The demo uses Python 3.9+ and Pydantic 2.
-If dependencies are missing, use `python3 -m pip install -r requirements-engine.txt` in a virtual environment.
+If dependencies are missing, use `python3 -m pip install -r requirements.txt` in a virtual environment.
 
 ```bash
 python3 src/rule_engine.py

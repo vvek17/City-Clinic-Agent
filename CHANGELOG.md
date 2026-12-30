@@ -83,7 +83,7 @@ Add the newest change at the top of **Unreleased**. Copy the [entry template](do
 
 - **Change** Run `python3 -m src.chat --langchain` to extract caller facts through LangChain. The original `python3 -m src.chat` command still uses the OpenAI SDK directly. Both use the existing prompt, masking and Pydantic schema.
 - **Why** Try the new integration while keeping the original terminal workflow available.
-- **Files** [Extractor](agent/clinic_langchain/langchain_extractor.py), [terminal](src/chat.py), [dependencies](requirements-langchain.txt) and [tests](tests/test_langchain_extractor.py).
+- **Files** [Extractor](agent/clinic_langchain/langchain_extractor.py), [terminal](src/chat.py), [dependencies](requirements.txt) and [tests](tests/test_langchain_extractor.py).
 - **Checks** At the time of the change, 475 tests passed with temporary PostgreSQL, including five offline LangChain tests.
 - **Still open** Live LangChain extraction has not been verified. The earlier live evaluation scores belong to the direct OpenAI integration.
 
